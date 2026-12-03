@@ -1,0 +1,53 @@
+name: CI
+
+# ビルドは手元のMacでやる方針なので、CIはlintだけをLinux runnerで回す。
+# privateリポジトリではmacOS runnerが分数を10倍消費する（無料枠2000分 =
+# macOS実質200分/月）のに対し、ubuntuは等倍。
+# 「clone直後にビルドが通るか」はscripts/clean-build-check.shで見る。
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+# リポジトリの読み取りだけを許す（既定の書き込み権限を使わない）
+permissions:
+  contents: read
+
+# 連続pushで古い実行を打ち切る
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: swift-format
+    runs-on: ubuntu-latest
+    # ハング時に既定の360分まで課金されるのを防ぐ保険。普段は1〜2分で終わる
+    timeout-minutes: 10
+    # Swift公式イメージ。swift-formatはtoolchain同梱なので追加導入が要らない。
+    # 手元の`swift --version`とメジャー・マイナーを揃えること（置くときに埋める）。
+    # ずれると「手元は通るのにCIだけ落ちる」になる。doctor.shがずれを検出する。
+    container: swift:6.4
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Lint formatting
+        run: swift-format lint --strict --recursive --parallel Sources Tests
+
+  lint:
+    name: SwiftLint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # 版は手元の`swiftlint version`と揃える（置くときに埋める）。
+    # Dependabotはworkflowのcontainerの版を見ないので、上げるのは手作業。
+    container: ghcr.io/realm/swiftlint:0.65.1
+    steps:
+      # このイメージにはgitが入っていないため、checkoutはgitではなく
+      # REST API経由のダウンロードにフォールバックする（lintには十分）。
+      # 「Please install git」の情報ログが出るが異常ではない。
+      - uses: actions/checkout@v7
+
+      - name: SwiftLint
+        run: swiftlint lint --strict
