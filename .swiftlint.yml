@@ -1,0 +1,105 @@
+# SwiftLint設定
+#
+# 役割分担:
+#   swift-format … 整形（インデント・改行・行長・空行）→ .swift-format
+#   SwiftLint    … 規約チェック（force unwrap禁止・複雑度・命名）→ このファイル
+#
+# 整形系のルールはswift-formatが持つのでここでは無効にする。
+# 両方から指摘されるとどちらに従えばいいか分からなくなる。
+
+included:
+  - Sources
+  - Tests
+
+excluded:
+  - .build
+  - DerivedData
+
+disabled_rules:
+  # --- swift-formatが持つ整形ルール（二重指摘を避けるため無効化）---
+  - line_length
+  - trailing_whitespace
+  - trailing_newline
+  - vertical_whitespace
+  - vertical_parameter_alignment
+  - leading_whitespace
+  - opening_brace
+  - closing_brace
+  - colon
+  - comma
+  - statement_position
+  - return_arrow_whitespace
+  - no_space_in_method_call
+  # swift-formatのMultiLineTrailingCommaが複数行リテラルに末尾カンマを付けるので、
+  # 「末尾カンマを付けるな」というこのルールと正面衝突する。整形側に従う。
+  - trailing_comma
+  # --- 方針として使わないもの ---
+  # TODO / FIXMEは意図的に残す。放置の検出は人間のレビューでやる。
+  - todo
+
+opt_in_rules:
+  # standards/swift.md「force unwrap ! は使わない」を機械化する。
+  - force_unwrapping
+  # SwiftUIの@State / @StateObjectはprivateであるべき。
+  - private_swiftui_state
+  # asyncと宣言しているのにawaitしていない。
+  - async_without_await
+  # 到達しないはずの関数はfatalErrorではなく明示する。
+  - unavailable_function
+  - empty_count
+  - explicit_init
+  - first_where
+  - last_where
+  - contains_over_first_not_nil
+  - sorted_first_last
+  - redundant_nil_coalescing
+  - unneeded_parentheses_in_closure_argument
+  - toggle_bool
+
+# standards/swift.md「Viewが100行を超えたら分割を検討する」を機械化したもの。
+#
+# 注意: CIと手元の運用は`--strict`なので**warningも落ちる**。
+# 「warningは検討の合図」として放置はできないので、超えたら次のどちらかを選ぶ:
+#   1. 分ける（本来やりたいこと）
+#   2. 理由コメントを付けて例外にする。書き方は1つに決めている:
+#      `// swiftlint:disable type_body_length`と`// swiftlint:enable type_body_length`の
+#      ペアで型を囲み、disableは`///`のドキュメントコメントと属性より**上**に置く
+#      （`///`と宣言の間に`//`を挟むとorphaned_doc_commentになる）。
+#      file_lengthだけはファイル先頭のdisableが使える（他のルールは
+#      blanket_disable_commandに引っかかる）
+# しきい値自体をプロジェクト実態に合わせて上げてもよいが、理由をCLAUDE.mdに書く。
+type_body_length:
+  warning: 100
+  error: 250
+
+file_length:
+  warning: 300
+  error: 600
+  ignore_comment_only_lines: true
+
+# 3要素までは素直な形として許す。4要素以上は名前付きの型にする合図。
+large_tuple:
+  warning: 3
+  error: 4
+
+function_body_length:
+  warning: 50
+  error: 100
+
+# force unwrapはstandardsで禁止。テストなど「nilになりえない」ことが自明な箇所は
+# 理由コメントを付けて、上と同じdisable / enableのペアで個別に外す。
+# SwiftLint 0.63.3以降はURL(string: "…")!のような「文字列リテラル＋!」を既定で
+# 見逃すので、空のリストで上書きしてリテラルでも禁じる。
+force_unwrapping:
+  severity: error
+  ignored_literal_argument_functions: []
+
+identifier_name:
+  min_length:
+    warning: 2
+  excluded:
+    - id
+    - x
+    - y
+    - to
+    - up
