@@ -122,7 +122,10 @@ OS: macOS 27.0.1
 ### 5.1 配布
 
 - GitHubの公開リポジトリ`ejointjp/app-about-kit`。プロダクト名は`AppAboutKit`
-- 各アプリは`project.yml`の`packages:`から`from: 1.0.0`で参照する
+- 各アプリは`project.yml`の`packages:`から`exactVersion`で参照する（例: `exactVersion: 1.0.0`）。
+  `.xcodeproj`を追跡しない構成では`Package.resolved`がgitに残らないので、`from:`のような範囲指定に
+  すると、cloneのたびに解決される版が変わりうる（Froshikiの`project.yml`と`/swift-app-init`の方針）。
+  パッケージを直したら、各アプリで版を1行上げて取り込む
 - 開発中は手元のパス（`~/Dev/app-about-kit`）で上書きして確かめる
 - 版はsemverのタグで切る。公開APIを壊す変更はメジャーを上げる
 
