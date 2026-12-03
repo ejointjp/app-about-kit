@@ -52,11 +52,16 @@ public struct DeviceInfo: Sendable, Equatable {
     #else
         /// `utsname`の`machine`（例: `iPhone17,1`）。シミュレータでは模している機種の識別子を使う。
         private static func iOSModel() -> String {
-            if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
+            if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"], !simulated.isEmpty {
                 return simulated
             }
             var info = utsname()
-            uname(&info)
+            guard uname(&info) == 0 else {
+                // ログの組み立て中に書き換わらないよう、先に退避する
+                let code = errno
+                AboutLog.logger.error("unameが失敗したので、機種の識別子が読めない: errno \(code, privacy: .public)")
+                return "unknown"
+            }
             let bytes = withUnsafeBytes(of: &info.machine) { raw in
                 Array(raw.prefix { $0 != 0 })
             }
@@ -64,8 +69,12 @@ public struct DeviceInfo: Sendable, Equatable {
         }
     #endif
 
-    /// 機種の識別子のバイト列を文字列にする。UTF-8として読めなければログに残してnil。
-    private static func modelString(_ bytes: [UInt8]) -> String? {
+    /// 機種の識別子のバイト列を文字列にする。空か、UTF-8として読めなければログに残してnil。
+    static func modelString(_ bytes: [UInt8]) -> String? {
+        guard !bytes.isEmpty else {
+            AboutLog.logger.error("機種の識別子が空")
+            return nil
+        }
         guard let model = String(bytes: bytes, encoding: .utf8) else {
             AboutLog.logger.error("機種の識別子をUTF-8として読めない")
             return nil

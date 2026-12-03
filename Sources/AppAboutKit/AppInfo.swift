@@ -9,9 +9,12 @@ public enum AppInfo {
     /// 表示用のバージョン文字列を組み立てる（例: `1.7.0 (26)`）。
     ///
     /// `Bundle`に触らない純粋関数にしてあるのでテストできる。ビルド番号を併記しておくと
-    /// TestFlightやデバッグのときに版を判別できる。
+    /// TestFlightやデバッグのときに版を判別できる。空文字は読めなかった（nil）のと同じに扱う。
     public static func versionString(marketing: String?, build: String?) -> String {
-        switch (marketing, build) {
+        // 空文字を通すと「 (26)」や「1.7.0 ()」になる
+        let marketing = marketing.flatMap { $0.isEmpty ? nil : $0 }
+        let build = build.flatMap { $0.isEmpty ? nil : $0 }
+        return switch (marketing, build) {
         case (let marketing?, let build?):
             "\(marketing) (\(build))"
         case (let marketing?, nil):

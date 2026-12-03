@@ -12,9 +12,11 @@ struct AboutRowLabel: View {
 
     var body: some View {
         HStack {
+            // アイコンは飾り。VoiceOverには行の名前だけを読ませる
             Image(systemName: systemImage)
                 .frame(width: 20)
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             Text(verbatim: title)
                 .foregroundStyle(.primary)
             Spacer()
@@ -22,6 +24,7 @@ struct AboutRowLabel: View {
                 Image(systemName: accessory)
                     .font(.caption)
                     .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
         }
         .padding(padding)
@@ -38,13 +41,26 @@ struct AboutLinkRow: View {
 
     var body: some View {
         Button {
-            openURL(item.url)
+            // mailtoは本文に端末の情報を含んで長いので、URLではなく行の種類をログに書く
+            openURL.openLoggingRejection(item.url, description: item.kind.rawValue)
         } label: {
             AboutRowLabel(
                 systemImage: item.systemImage, title: item.title, accessory: "arrow.up.right", padding: padding
             )
         }
         .aboutRowButtonStyle()
+    }
+}
+
+extension OpenURLAction {
+    /// `url`を開く。断られたら（受け取るアプリがないなど）黙って捨てず、ログに残す。
+    /// - Parameter description: ログに書く、何を開こうとしたかの説明。
+    func openLoggingRejection(_ url: URL, description: String) {
+        self(url) { accepted in
+            if !accepted {
+                AboutLog.logger.error("URLを開けなかった: \(description, privacy: .public)")
+            }
+        }
     }
 }
 

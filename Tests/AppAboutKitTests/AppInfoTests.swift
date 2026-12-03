@@ -22,6 +22,13 @@ struct AppInfoTests {
         #expect(AppInfo.versionString(marketing: nil, build: "26") == "—")
     }
 
+    @Test("空のバージョンとビルド番号は、読めなかったのと同じに扱う")
+    func empty() {
+        #expect(AppInfo.versionString(marketing: "", build: "26") == "—")
+        #expect(AppInfo.versionString(marketing: "", build: nil) == "—")
+        #expect(AppInfo.versionString(marketing: "1.7.0", build: "") == "1.7.0")
+    }
+
     @Test("表示名があれば表示名、なければバンドル名を使う")
     func appName() {
         #expect(AppInfo.appNameString(displayName: "レジであわてない", bundleName: "RegiAwa") == "レジであわてない")

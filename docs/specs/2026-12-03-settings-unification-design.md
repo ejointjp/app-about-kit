@@ -88,7 +88,7 @@ Froshikiの今の情報タブと同じ並びにする。
 - 行の順: フィードバック → レビュー → プライバシーポリシー → ライセンス情報 → バージョン
 - バージョンは`LabeledContent`の行
 - 著作権はセクションのフッター
-- iOSのライセンス情報は、シートではなく`NavigationLink`で開く
+- iOSのライセンス情報は、シートではなく`NavigationLink`で開く（同梱ファイルの全文も同じ。4.6）
 
 ### 4.4 バージョンの出し方
 
@@ -115,7 +115,22 @@ OS: macOS 27.0.1
 言語: ja
 ```
 
-- 機種の識別子: macOSは`sysctl`の`hw.model`、iOSは`utsname`の`machine`
+- 機種の識別子: macOSは`sysctl`の`hw.model`、iOSは`utsname`の`machine`（シミュレータでは模している機種の
+  識別子）。読めない、または空のときは`unknown`と書き、ログに残す
+- 言語: 端末の言語ではなく、アプリが実際に使っている言語（`Bundle.main.preferredLocalizations.first`）を、
+  パッケージが持つ言語に合わせたもの（5.4で文言を引くのと同じ値）。件名と本文の文言もこの言語で出す。
+  パッケージにない言語のアプリでは`en`になる
+
+### 4.6 ライセンス情報の画面
+
+- 項目ごとに、名前、種類（例: MIT License。空なら出さない）、本文（空なら出さない）、参照先のボタンを並べる
+- 参照先がWebのページなら「Visit Website」。`openURL`で開き、右に`arrow.up.right`を出す
+- 参照先が同梱ファイルなら「View Full License」
+  - macOS: `openURL`で既定のアプリ（テキストエディットなど）で開く。右に`arrow.up.right`
+  - iOS: `openURL`にアプリ内のfile URLを渡しても開けない（iOS 18.2のシミュレータで、completionの
+    `accepted`が`false`になり、何も起きないことを確かめた）。そこでファイルをUTF-8のテキストとして読み、
+    `NavigationLink`の先に全文を出す。右に`chevron.right`
+  - iOSで読めない（ファイルがない、UTF-8でない、空）ときは、ボタンを出さずログに残す
 
 ## 5. AppAboutKit
 
@@ -144,12 +159,13 @@ OS: macOS 27.0.1
   - `feedbackAddress: String`（既定は`support@yuiami.jp`）
   - `licenses: [License]`（空ならライセンス情報の行を出さない）
 - `License`
-  - 名前、種類（例: MIT License）、本文、任意の参照先（同梱ファイルのURLやWebのURL）
+  - 名前、種類（例: MIT License）、本文、任意の参照先（同梱ファイルのURLやWebのURL。見せ方は4.6）
 - `FeedbackMail`
   - mailtoのURLを組み立てる。OSや機種の情報は引数で渡せるようにして、テストで固定値を入れる
 - `AboutPage`: 複数ページ型の「情報」ページ（4.2）。macOS用
 - `AboutSection`: `Form`に入れる「アプリ情報」セクション（4.3）。macOSとiOSの両方
-- `LicensesView`: ライセンス情報の一覧
+
+ライセンス情報の一覧（`LicensesView`）は公開APIではない（internal）。`AboutPage`と`AboutSection`の中から開く。
 
 ### 5.4 翻訳
 
@@ -162,13 +178,19 @@ OS: macOS 27.0.1
 
 ### 5.5 エラーの扱い
 
-- URLが組み立てられない、同梱ファイルが見つからない、といった失敗はその行を出さず、
+- URLが組み立てられない、同梱ファイルが読めない、といった失敗はその行やボタンを出さず、
   `os.Logger`（category: `AppAboutKit`）にerrorで記録する。黙って捨てない
+- 機種の識別子が読めないときは`unknown`と書き、同じくerrorで記録する
+- `openURL`の結果も見る。断られた（受け取るアプリがないなどで`accepted`が`false`）ときはerrorで記録する
+- ホストが渡すリソース（同梱のライセンスファイル）は、ホスト側でテストして守る。`Bundle.main.url(forResource:)`が
+  nilのまま`License`に渡ると、パッケージには参照先がないのと区別がつかず、ボタンが黙って消える。各アプリは、
+  同梱ファイルのURLがnilでないことをテストで確かめる
 
 ### 5.6 テストとCI
 
 - テストはSwift Testingで書き、手元で`swift test`を走らせる。対象は純粋関数
-  （バージョン文字列、mailtoの組み立て、レビューとプライバシーポリシーのURL、言語の解決）
+  （バージョン文字列、mailtoの組み立て、レビューとプライバシーポリシーのURL、言語の解決、機種の識別子の
+  文字列化、ライセンスの参照先の見せ方と同梱ファイルの読み込み）
 - CIはLinuxで`swift format lint --strict`と`swiftlint --strict`だけを回す（`standards/swift.md`のCIの方針。
   SwiftUIを使うのでLinuxではビルドできない）
 - `.github/dependabot.yml`を置く（`standards/github-actions.md`）

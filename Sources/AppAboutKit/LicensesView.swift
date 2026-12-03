@@ -14,9 +14,13 @@ struct LicensesView: View {
                         .font(.headline)
                     Spacer()
                     // Returnで閉じる（Escは下のonExitCommand）
-                    Button(AboutText.done.localized()) { dismiss() }
-                        .buttonStyle(.borderless)
-                        .keyboardShortcut(.defaultAction)
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(verbatim: AboutText.done.localized())
+                    }
+                    .buttonStyle(.borderless)
+                    .keyboardShortcut(.defaultAction)
                 }
                 .padding()
 
@@ -32,7 +36,7 @@ struct LicensesView: View {
             ScrollView {
                 entries.padding(20)
             }
-            .navigationTitle(AboutText.acknowledgements.localized())
+            .navigationTitle(Text(verbatim: AboutText.acknowledgements.localized()))
             .navigationBarTitleDisplayMode(.inline)
         #endif
     }
@@ -50,43 +54,105 @@ struct LicensesView: View {
 /// ライセンス情報の1項目。名前、種類、本文、参照先のボタン。
 private struct LicenseEntry: View {
     let license: License
+    /// 参照先の見せ方。参照先がないか、読めない同梱ファイルならnilで、ボタンを出さない。
+    private let linkAction: LicenseLinkAction?
 
     @Environment(\.openURL) private var openURL
+
+    init(license: License) {
+        self.license = license
+        linkAction = license.link.flatMap { LicenseLinkAction.make(link: $0) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: license.name)
                 .font(.headline)
-            Text(verbatim: license.kind)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if !license.kind.isEmpty {
+                Text(verbatim: license.kind)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if !license.text.isEmpty {
                 Text(verbatim: license.text)
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
             }
-            if let link = license.link {
-                Button {
-                    openURL(link)
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "doc.text")
-                            .frame(width: 20)
-                        Text(
-                            verbatim: link.isFileURL
-                                ? AboutText.viewFullLicense.localized() : AboutText.visitWebsite.localized()
-                        )
-                        Spacer()
-                        Image(systemName: "arrow.up.right")
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
+            if let linkAction {
+                linkButton(linkAction)
             }
         }
+    }
+
+    @ViewBuilder private func linkButton(_ action: LicenseLinkAction) -> some View {
+        switch action {
+        case .open(let url):
+            Button {
+                openURL.openLoggingRejection(
+                    url, description: "ライセンス「\(license.name)」の参照先 \(url.absoluteString)"
+                )
+            } label: {
+                LicenseLinkLabel(
+                    title: url.isFileURL
+                        ? AboutText.viewFullLicense.localized() : AboutText.visitWebsite.localized(),
+                    accessory: "arrow.up.right"
+                )
+            }
+            .buttonStyle(.plain)
+        case .showText(let text):
+            NavigationLink {
+                LicenseTextView(name: license.name, text: text)
+            } label: {
+                LicenseLinkLabel(title: AboutText.viewFullLicense.localized(), accessory: "chevron.right")
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/// 参照先のボタンの見た目。左に`doc.text`、右に開き方を表す飾りのアイコン。
+private struct LicenseLinkLabel: View {
+    let title: String
+    /// 右端のアイコン。外へ開くなら`arrow.up.right`、アプリの中で開くなら`chevron.right`。
+    let accessory: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            // アイコンは飾り。VoiceOverにはボタンの名前だけを読ませる
+            Image(systemName: "doc.text")
+                .frame(width: 20)
+                .accessibilityHidden(true)
+            Text(verbatim: title)
+            Spacer()
+            Image(systemName: accessory)
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        // Spacerの部分も押せるようにする
+        .contentShape(Rectangle())
+    }
+}
+
+/// 同梱ファイルの全文。iOSで、ライセンス情報の一覧からナビゲーションで開く。
+private struct LicenseTextView: View {
+    let name: String
+    let text: String
+
+    var body: some View {
+        ScrollView {
+            Text(verbatim: text)
+                .font(.system(.caption, design: .monospaced))
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
+        }
+        .navigationTitle(Text(verbatim: name))
+        #if !os(macOS)
+            .navigationBarTitleDisplayMode(.inline)
+        #endif
     }
 }
