@@ -22,10 +22,10 @@ struct LicenseLinkActionTests {
         #expect(LicenseLinkAction.make(link: url, readsFileInline: readsFileInline) == .open(url))
     }
 
-    @Test("macOSは同梱ファイルも外へ開く（既定のアプリで開ける）")
+    @Test("macOSは同梱ファイルを既定のアプリで開く（openURLではなくNSWorkspace）")
     func fileOnMacOS() throws {
         let url = try writeFile(Data("MIT License".utf8))
-        #expect(LicenseLinkAction.make(link: url, readsFileInline: false) == .open(url))
+        #expect(LicenseLinkAction.make(link: url, readsFileInline: false) == .openFile(url))
     }
 
     @Test("iOSは同梱ファイルの中身を読んで見せる")

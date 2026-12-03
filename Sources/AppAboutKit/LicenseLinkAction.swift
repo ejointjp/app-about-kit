@@ -2,9 +2,12 @@ import Foundation
 
 /// ライセンスの参照先（`License.link`）の見せ方。
 enum LicenseLinkAction: Equatable {
-    /// `openURL`で開く。Webのページと、macOSの同梱ファイル（既定のアプリで開く）。
+    /// `openURL`で開く（Webのページ）。
     case open(URL)
-    /// 同梱ファイルの中身を、アプリの中の画面で見せる。iOSでは`openURL`にアプリ内のfile URLを渡しても
+    /// 同梱ファイルを既定のアプリで開く（macOS）。SwiftUIの`openURL`にfile URLを渡すと、サンドボックスの
+    /// アプリでは何も起きない（Froshiki、macOS 27.0.1で確かめた）ので、`NSWorkspace`で開く。
+    case openFile(URL)
+    /// 同梱ファイルの中身を、アプリの中の画面で見せる（iOS）。iOSでは`openURL`にアプリ内のfile URLを渡しても
     /// 開けない（`accepted`が`false`になり、何も起きない）ため。
     case showText(String)
 
@@ -17,11 +20,14 @@ enum LicenseLinkAction: Equatable {
         #endif
     }
 
-    /// `readsFileInline`がtrueなら、file URLの中身をUTF-8のテキストとして読む。
-    /// ファイルがない、UTF-8として読めない、空、のどれかならログに残してnil。
+    /// file URLを、`readsFileInline`がtrueなら中身をUTF-8のテキストとして読み、falseなら既定のアプリで開く。
+    /// 読むときに、ファイルがない、UTF-8として読めない、空、のどれかならログに残してnil。
     static func make(link: URL, readsFileInline: Bool) -> LicenseLinkAction? {
-        guard readsFileInline, link.isFileURL else {
+        guard link.isFileURL else {
             return .open(link)
+        }
+        guard readsFileInline else {
+            return .openFile(link)
         }
         let text: String
         do {

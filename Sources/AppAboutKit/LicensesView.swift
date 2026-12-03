@@ -1,5 +1,9 @@
 import SwiftUI
 
+#if os(macOS)
+    import AppKit
+#endif
+
 /// ライセンス情報の一覧。macOSはシートで、iOSはナビゲーションの先で開く。
 struct LicensesView: View {
     let licenses: [License]
@@ -93,11 +97,14 @@ private struct LicenseEntry: View {
                     url, description: "ライセンス「\(license.name)」の参照先 \(url.absoluteString)"
                 )
             } label: {
-                LicenseLinkLabel(
-                    title: url.isFileURL
-                        ? AboutText.viewFullLicense.localized() : AboutText.visitWebsite.localized(),
-                    accessory: "arrow.up.right"
-                )
+                LicenseLinkLabel(title: AboutText.visitWebsite.localized(), accessory: "arrow.up.right")
+            }
+            .buttonStyle(.plain)
+        case .openFile(let url):
+            Button {
+                openFile(url)
+            } label: {
+                LicenseLinkLabel(title: AboutText.viewFullLicense.localized(), accessory: "arrow.up.right")
             }
             .buttonStyle(.plain)
         case .showText(let text):
@@ -108,6 +115,22 @@ private struct LicenseEntry: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    /// 同梱ファイルを既定のアプリで開く。開けなければログに残す。
+    private func openFile(_ url: URL) {
+        #if os(macOS)
+            // SwiftUIの`openURL`では、サンドボックスのアプリからfile URLを渡しても何も起きないので、
+            // `NSWorkspace`を直接呼ぶ（`LicenseLinkAction.openFile`）
+            if !NSWorkspace.shared.open(url) {
+                AboutLog.logger.error(
+                    "ライセンスの同梱ファイルを開けなかった: \(license.name, privacy: .public) \(url.lastPathComponent, privacy: .public)"
+                )
+            }
+        #else
+            // iOSは中身を読んで見せる（`showText`）ので、ここには来ない
+            openURL.openLoggingRejection(url, description: "ライセンス「\(license.name)」の同梱ファイル")
+        #endif
     }
 }
 

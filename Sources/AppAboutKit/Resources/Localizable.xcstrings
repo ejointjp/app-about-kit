@@ -31,6 +31,12 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "アプリ情報" } }
       }
     },
+    "Copy Version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "バージョンをコピー" } }
+      }
+    },
     "Device" : {
       "extractionState" : "manual",
       "localizations" : {

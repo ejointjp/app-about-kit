@@ -70,11 +70,29 @@
                 }
                 Text(verbatim: AppInfo.appName())
                     .font(.title2.bold())
-                // 問い合わせのときにコピーできるよう選択可能にする
+                // 問い合わせのときにコピーできるよう、右クリックに「バージョンをコピー」を出す。
+                // `.textSelection(.enabled)`は使わない。閉じた設定ウインドウの中で情報タブが描かれると
+                // （アプリメニューの「◯◯について」で、タブを書き換えてから設定を開いたとき）、
+                // 文字が上下反転して描かれた（Froshiki、macOS 27.0.1）
                 Text(verbatim: String(format: AboutText.versionFormat.localized(), AppInfo.version()))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
+                    .contextMenu {
+                        Button {
+                            Self.copyVersion()
+                        } label: {
+                            Text(verbatim: AboutText.copyVersion.localized())
+                        }
+                    }
+            }
+        }
+
+        /// バージョン（`1.7.0 (26)`の形）をクリップボードに書く。書けなければログに残す。
+        private static func copyVersion() {
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+            if !pasteboard.setString(AppInfo.version(), forType: .string) {
+                AboutLog.logger.error("バージョンをクリップボードに書けなかった")
             }
         }
 

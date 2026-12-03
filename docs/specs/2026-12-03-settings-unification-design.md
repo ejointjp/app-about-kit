@@ -97,7 +97,12 @@ Froshikiの今の情報タブと同じ並びにする。
 - 見出しあり（複数ページ型）: アプリ名の下にキャプションで「バージョン1.7.0 (26)」
 - 見出しなし（1ページ型・iOS）: `LabeledContent`の行で、ラベル「バージョン」、値「1.7.0 (26)」
 - どちらも表示バージョンとビルド番号を併記し、`Bundle.main.infoDictionary`から読む
-- `.textSelection(.enabled)`を付け、問い合わせのときにコピーできるようにする
+- 問い合わせのときにコピーできるようにする
+  - 見出しなし（1ページ型・iOS）: 値に`.textSelection(.enabled)`を付ける
+  - 見出しあり（複数ページ型）: 右クリック（`.contextMenu`）に「バージョンをコピー」を出し、「1.7.0 (26)」を
+    クリップボードに書く。`.textSelection(.enabled)`は使わない。閉じた設定ウインドウの中で情報タブが描かれると
+    （3.3のアプリメニューの「◯◯について」で、タブを書き換えてから設定を開いたとき）、文字が上下反転して描かれた
+    （Froshiki、macOS 27.0.1）
 
 ### 4.5 フィードバックのメール
 
@@ -126,7 +131,9 @@ OS: macOS 27.0.1
 - 項目ごとに、名前、種類（例: MIT License。空なら出さない）、本文（空なら出さない）、参照先のボタンを並べる
 - 参照先がWebのページなら「Visit Website」。`openURL`で開き、右に`arrow.up.right`を出す
 - 参照先が同梱ファイルなら「View Full License」
-  - macOS: `openURL`で既定のアプリ（テキストエディットなど）で開く。右に`arrow.up.right`
+  - macOS: `NSWorkspace.shared.open`で既定のアプリ（テキストエディットなど）で開く。右に`arrow.up.right`。
+    SwiftUIの`openURL`にfile URLを渡すと、サンドボックスのアプリでは何も起きなかった（Froshiki、macOS 27.0.1。
+    同じ画面の`https`のリンクは開いた）。開けなければログに残す
   - iOS: `openURL`にアプリ内のfile URLを渡しても開けない（iOS 18.2のシミュレータで、completionの
     `accepted`が`false`になり、何も起きないことを確かめた）。そこでファイルをUTF-8のテキストとして読み、
     `NavigationLink`の先に全文を出す。右に`chevron.right`
@@ -181,7 +188,8 @@ OS: macOS 27.0.1
 - URLが組み立てられない、同梱ファイルが読めない、といった失敗はその行やボタンを出さず、
   `os.Logger`（category: `AppAboutKit`）にerrorで記録する。黙って捨てない
 - 機種の識別子が読めないときは`unknown`と書き、同じくerrorで記録する
-- `openURL`の結果も見る。断られた（受け取るアプリがないなどで`accepted`が`false`）ときはerrorで記録する
+- `openURL`と`NSWorkspace.shared.open`の結果も見る。開けなかった（受け取るアプリがないなどで`accepted`や
+  戻り値が`false`）ときはerrorで記録する
 - ホストが渡すリソース（同梱のライセンスファイル）は、ホスト側でテストして守る。`Bundle.main.url(forResource:)`が
   nilのまま`License`に渡ると、パッケージには参照先がないのと区別がつかず、ボタンが黙って消える。各アプリは、
   同梱ファイルのURLがnilでないことをテストで確かめる

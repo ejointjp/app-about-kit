@@ -29,6 +29,7 @@ struct AboutL10nTests {
     func japanese() {
         #expect(AboutText.sendFeedback.localized("ja") == "フィードバックを送る")
         #expect(AboutText.versionFormat.localized("ja") == "バージョン%@")
+        #expect(AboutText.copyVersion.localized("ja") == "バージョンをコピー")
     }
 
     @Test("英語か言語なしなら原文を返す")

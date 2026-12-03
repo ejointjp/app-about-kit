@@ -54,6 +54,7 @@ enum AboutText: String, CaseIterable, Sendable {
     case acknowledgements = "Acknowledgements"
     case version = "Version"
     case versionFormat = "Version %@"
+    case copyVersion = "Copy Version"
     case done = "Done"
     case viewFullLicense = "View Full License"
     case visitWebsite = "Visit Website"
