@@ -3,3 +3,6 @@
 /.swiftpm
 DerivedData/
 xcuserdata/
+
+# 実装計画は手元だけに置く（手元のパスや開発環境の情報を含むため公開しない）
+/docs/plans/
