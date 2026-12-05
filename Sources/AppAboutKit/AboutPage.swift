@@ -4,6 +4,9 @@
 
     /// 複数ページ型の設定の「情報」ページ。アイコン・アプリ名・バージョンの見出し、リンク、
     /// ライセンス情報、著作権の順に並べる。
+    ///
+    /// ほかのページと見た目を揃えるため、`Form`の`.grouped`で出す。見出しはセクションのヘッダー、
+    /// 著作権はフッターにする。
     public struct AboutPage: View {
         private let config: AboutConfig
 
@@ -13,49 +16,34 @@
             self.config = config
         }
 
-        private static let rowPadding = EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16)
-
         public var body: some View {
-            let links = AboutLinkItem.items(config: config)
-            VStack(spacing: 0) {
-                header
-                    .padding(.vertical, 28)
-
-                Divider()
-
-                VStack(spacing: 4) {
-                    ForEach(links) { item in
-                        if item.id != links.first?.id {
-                            Divider().padding(.leading, 36)
+            Form {
+                Section {
+                    ForEach(AboutLinkItem.items(config: config)) { item in
+                        AboutLinkRow(item: item)
+                    }
+                    if !config.licenses.isEmpty {
+                        Button {
+                            showsLicenses = true
+                        } label: {
+                            AboutRowLabel(
+                                systemImage: "doc.text",
+                                title: AboutText.acknowledgements.localized(),
+                                accessory: "chevron.right"
+                            )
                         }
-                        AboutLinkRow(item: item, padding: Self.rowPadding)
+                        .buttonStyle(.plain)
                     }
+                } header: {
+                    header
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 20)
+                } footer: {
+                    copyright
+                        .frame(maxWidth: .infinity)
                 }
-                .padding(.vertical, 8)
-
-                Divider()
-
-                if !config.licenses.isEmpty {
-                    Button {
-                        showsLicenses = true
-                    } label: {
-                        AboutRowLabel(
-                            systemImage: "doc.text",
-                            title: AboutText.acknowledgements.localized(),
-                            accessory: "chevron.right",
-                            padding: Self.rowPadding
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    Divider()
-                }
-
-                Spacer()
-
-                copyright
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .formStyle(.grouped)
             .sheet(isPresented: $showsLicenses) {
                 LicensesView(licenses: config.licenses)
             }
@@ -103,7 +91,6 @@
                 Text(verbatim: text)
                     .font(.caption)
                     .foregroundStyle(.tertiary)
-                    .padding(.bottom, 16)
             }
         }
     }

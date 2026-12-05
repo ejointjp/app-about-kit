@@ -15,7 +15,7 @@ macOS 14以降・iOS 17以降。
 packages:
   AppAboutKit:
     url: https://github.com/ejointjp/app-about-kit
-    exactVersion: 1.0.2
+    exactVersion: 1.1.0
 
 targets:
   MyApp:

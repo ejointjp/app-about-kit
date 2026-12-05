@@ -7,8 +7,6 @@ struct AboutRowLabel: View {
     let title: String
     /// 右端のアイコン。nilなら出さない（iOSの`NavigationLink`は自前の矢印を出すため）。
     var accessory: String?
-    /// 行の内側の余白。`AboutPage`は自前で余白を取り、`Form`の中では0にする。
-    var padding = EdgeInsets()
 
     var body: some View {
         HStack {
@@ -27,7 +25,6 @@ struct AboutRowLabel: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(padding)
         .contentShape(Rectangle())
     }
 }
@@ -35,7 +32,6 @@ struct AboutRowLabel: View {
 /// 外へ開くリンクの行。
 struct AboutLinkRow: View {
     let item: AboutLinkItem
-    var padding = EdgeInsets()
 
     @Environment(\.openURL) private var openURL
 
@@ -44,9 +40,7 @@ struct AboutLinkRow: View {
             // mailtoは本文に端末の情報を含んで長いので、URLではなく行の種類をログに書く
             openURL.openLoggingRejection(item.url, description: item.kind.rawValue)
         } label: {
-            AboutRowLabel(
-                systemImage: item.systemImage, title: item.title, accessory: "arrow.up.right", padding: padding
-            )
+            AboutRowLabel(systemImage: item.systemImage, title: item.title, accessory: "arrow.up.right")
         }
         .aboutRowButtonStyle()
     }
