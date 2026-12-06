@@ -51,11 +51,8 @@
 
         private var header: some View {
             VStack(spacing: 10) {
-                if let icon = NSApp.applicationIconImage {
-                    Image(nsImage: icon)
-                        .resizable()
-                        .frame(width: 80, height: 80)
-                }
+                appIcon
+                    .frame(width: 80, height: 80)
                 Text(verbatim: AppInfo.appName())
                     .font(.title2.bold())
                 // 問い合わせのときにコピーできるよう、右クリックに「バージョンをコピー」を出す。
@@ -72,6 +69,19 @@
                             Text(verbatim: AboutText.copyVersion.localized())
                         }
                     }
+            }
+        }
+
+        /// 見出しのアイコン。`NSApp.applicationIconImage`はシステムのアイコンのスタイル（ダークなど）に従い、
+        /// ウインドウのライト・ダークには追従しない。アイコンを描くときのアピアランスを指定する公開APIもない。
+        /// そこで、ライト用とダーク用を持つ画像をアプリから受け取れるようにしている。
+        @ViewBuilder private var appIcon: some View {
+            if let resource = config.appIcon {
+                Image(resource)
+                    .resizable()
+            } else if let icon = NSApp.applicationIconImage {
+                Image(nsImage: icon)
+                    .resizable()
             }
         }
 

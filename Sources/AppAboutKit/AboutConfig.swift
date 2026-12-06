@@ -1,3 +1,4 @@
+import DeveloperToolsSupport
 import Foundation
 
 /// アプリごとに違う情報欄の設定。
@@ -13,17 +14,22 @@ public struct AboutConfig: Sendable {
     public let feedbackAddress: String
     /// ライセンス情報に並べる項目。空なら行を出さない。
     public let licenses: [License]
+    /// 情報ページの見出しに出すアプリアイコン。ライト用とダーク用を持つアセットカタログの画像を渡す。
+    /// nilなら`NSApp.applicationIconImage`を出す（システムのアイコンのスタイルに従い、ウインドウのモードには追従しない）。
+    public let appIcon: ImageResource?
 
     /// - Parameters:
     ///   - appStoreID: App StoreのID（半角数字だけ）。未公開ならnil。
     ///   - privacyPolicySlug: `https://yuiami.jp/<slug>/privacy-policy/`の`<slug>`。ページがなければnil。
     ///   - feedbackAddress: フィードバックの宛先。
     ///   - licenses: ライセンス情報に並べる項目。
+    ///   - appIcon: 情報ページの見出しに出すアイコン（ライト用とダーク用を持つ画像）。nilならアプリのアイコン。
     public init(
         appStoreID: String?,
         privacyPolicySlug: String?,
         feedbackAddress: String = AboutConfig.defaultFeedbackAddress,
-        licenses: [License] = []
+        licenses: [License] = [],
+        appIcon: ImageResource? = nil
     ) {
         reviewURL = appStoreID.flatMap { id in
             guard let url = AboutLinks.reviewURL(appStoreID: id) else {
@@ -41,5 +47,6 @@ public struct AboutConfig: Sendable {
         }
         self.feedbackAddress = feedbackAddress
         self.licenses = licenses
+        self.appIcon = appIcon
     }
 }

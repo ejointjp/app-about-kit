@@ -48,6 +48,7 @@ enum AboutL10n {
 /// パッケージが画面とメールに出す文言。値は英語の原文で、`Localizable.xcstrings`のキーと同じ。
 enum AboutText: String, CaseIterable, Sendable {
     case appInfo = "App Info"
+    case aboutFormat = "About %@"
     case sendFeedback = "Send Feedback"
     case rateOnAppStore = "Rate on App Store"
     case privacyPolicy = "Privacy Policy"

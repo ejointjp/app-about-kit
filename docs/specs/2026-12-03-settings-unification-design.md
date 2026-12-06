@@ -48,6 +48,10 @@ Webフォームと分かれている。
 - 複数ページ型: 設定を開いて「情報」タブ（サイドバー型は「情報」ページ）を選ぶ。
   `CommandGroup(replacing: .appInfo)`で項目を差し替え、ページの選択はアプリ側が状態として持つ
 - 1ページ型: 標準のAboutパネルのままにする。著作権は`NSHumanReadableCopyright`から出るので内容は揃う
+- メニューバー常駐（`LSUIElement`）のアプリ: アプリメニューが画面に出ないので、メニューバーのアイコンの
+  メニューに「◯◯について」を置き、設定の情報ページを開く（Fitto）
+- 項目はAppAboutKitの`AboutMenuButton(action:)`で出す（1.2.0から）。文言「About ◯◯」「◯◯について」は
+  パッケージが持ち、押したときにページを選ぶ処理だけをアプリが渡す
 
 ## 4. アプリ情報の中身
 
@@ -75,6 +79,11 @@ Webフォームと分かれている。
 ほかのページの角丸のグループと見た目が揃わなかった）。セクションは1つにする。
 
 - セクションのヘッダー: アイコン80pt、アプリ名（`.title2.bold()`）、バージョンのキャプションを中央に
+- アイコンはウインドウのライト・ダークに合わせて切り替える（1.2.0から）。`NSApp.applicationIconImage`は
+  システムのアイコンのスタイル（「ダーク」など）に従い、ライトモードでも暗いアイコンになる。描くときの
+  アピアランスを指定してアイコンを取り出す公開APIはない（Fittoで確かめた。macOS 27）ので、各アプリが
+  Icon Composerから書き出したライト用とダーク用の2枚を、アピアランス別のimage setとしてアセットカタログに持ち、
+  `AboutConfig`の`appIcon`で渡す。渡さなければ`NSApp.applicationIconImage`を出す
 - 行: フィードバック・レビュー・プライバシーポリシー（左にSF Symbol、右に`arrow.up.right`）、
   ライセンス情報（右に`chevron.right`。シートで開く）
 - セクションのフッター: 著作権（`.caption`、`.tertiary`）を中央に
@@ -163,12 +172,14 @@ OS: macOS 27.0.1
   - `privacyPolicyURL: URL?`（既定は`slug`から組み立てる。nilなら行を出さない）
   - `feedbackAddress: String`（既定は`support@yuiami.jp`）
   - `licenses: [License]`（空ならライセンス情報の行を出さない）
+  - `appIcon: ImageResource?`（情報ページの見出しのアイコン。ライト用とダーク用を持つ画像。nilならアプリのアイコン）
 - `License`
   - 名前、種類（例: MIT License）、本文、任意の参照先（同梱ファイルのURLやWebのURL。見せ方は4.6）
 - `FeedbackMail`
   - mailtoのURLを組み立てる。OSや機種の情報は引数で渡せるようにして、テストで固定値を入れる
 - `AboutPage`: 複数ページ型の「情報」ページ（4.2）。macOS用
 - `AboutSection`: `Form`に入れる「アプリ情報」セクション（4.3）。macOSとiOSの両方
+- `AboutMenuButton`: アプリメニューやメニューバーのメニューに置く「◯◯について」（3.3）。macOS用
 
 ライセンス情報の一覧（`LicensesView`）は公開APIではない（internal）。`AboutPage`と`AboutSection`の中から開く。
 

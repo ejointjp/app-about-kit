@@ -29,3 +29,13 @@ struct AboutConfigTests {
         #expect(config.privacyPolicyURL == nil)
     }
 }
+
+/// 見出しのアイコンを指定しなければ、アプリのアイコンを使う（nil）。
+@Suite("AboutConfig.appIcon")
+struct AboutConfigAppIconTests {
+
+    @Test("既定ではアイコンを指定しない")
+    func defaultsToNil() {
+        #expect(AboutConfig(appStoreID: nil, privacyPolicySlug: nil).appIcon == nil)
+    }
+}
