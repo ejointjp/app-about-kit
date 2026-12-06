@@ -7,7 +7,8 @@ public struct AboutSection: View {
     private let config: AboutConfig
 
     #if os(macOS)
-        @State private var showsLicenses = false
+        @State private var licensesSheet: LicensesSheet?
+        @State private var hostWindow = HostWindow()
     #endif
 
     public init(config: AboutConfig) {
@@ -39,15 +40,17 @@ public struct AboutSection: View {
     @ViewBuilder private var licensesRow: some View {
         #if os(macOS)
             Button {
-                showsLicenses = true
+                // シートが設定ウインドウからはみ出さないよう、開くときのウインドウに合わせる
+                licensesSheet = LicensesSheet(size: LicensesSheetSize.fitting(window: hostWindow.window))
             } label: {
                 AboutRowLabel(
                     systemImage: "doc.text", title: AboutText.acknowledgements.localized(), accessory: "chevron.right"
                 )
             }
             .buttonStyle(.plain)
-            .sheet(isPresented: $showsLicenses) {
-                LicensesView(licenses: config.licenses)
+            .background(HostWindowReader(host: hostWindow))
+            .sheet(item: $licensesSheet) { sheet in
+                LicensesView(licenses: config.licenses, sheetSize: sheet.size)
             }
         #else
             NavigationLink {

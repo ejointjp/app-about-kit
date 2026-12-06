@@ -7,6 +7,8 @@ import SwiftUI
 /// ライセンス情報の一覧。macOSはシートで、iOSはナビゲーションの先で開く。
 struct LicensesView: View {
     let licenses: [License]
+    /// macOSのシートの大きさ。開くときのウインドウに合わせる（`LicensesSheetSize`）。iOSでは使わない。
+    var sheetSize = LicensesSheetSize.maximum
 
     @Environment(\.dismiss) private var dismiss
 
@@ -34,7 +36,7 @@ struct LicensesView: View {
                     entries.padding(20)
                 }
             }
-            .frame(width: 480, height: 480)
+            .frame(width: sheetSize.width, height: sheetSize.height)
             .onExitCommand { dismiss() }
         #else
             ScrollView {

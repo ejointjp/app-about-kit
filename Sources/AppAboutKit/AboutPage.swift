@@ -10,7 +10,8 @@
     public struct AboutPage: View {
         private let config: AboutConfig
 
-        @State private var showsLicenses = false
+        @State private var licensesSheet: LicensesSheet?
+        @State private var hostWindow = HostWindow()
 
         public init(config: AboutConfig) {
             self.config = config
@@ -24,7 +25,8 @@
                     }
                     if !config.licenses.isEmpty {
                         Button {
-                            showsLicenses = true
+                            // シートが設定ウインドウからはみ出さないよう、開くときのウインドウに合わせる
+                            licensesSheet = LicensesSheet(size: LicensesSheetSize.fitting(window: hostWindow.window))
                         } label: {
                             AboutRowLabel(
                                 systemImage: "doc.text",
@@ -33,6 +35,7 @@
                             )
                         }
                         .buttonStyle(.plain)
+                        .background(HostWindowReader(host: hostWindow))
                     }
                 } header: {
                     header
@@ -44,8 +47,8 @@
                 }
             }
             .formStyle(.grouped)
-            .sheet(isPresented: $showsLicenses) {
-                LicensesView(licenses: config.licenses)
+            .sheet(item: $licensesSheet) { sheet in
+                LicensesView(licenses: config.licenses, sheetSize: sheet.size)
             }
         }
 
